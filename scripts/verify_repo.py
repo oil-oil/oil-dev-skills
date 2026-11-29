@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILLS_ROOT = REPO_ROOT / "skills"
 EXPECTED_SKILLS = (
     "oil-explore",
+    "oil-research",
     "oil-plan",
     "oil-delegate",
     "oil-code-review",
@@ -24,6 +25,7 @@ EXPECTED_SKILLS = (
 )
 UNIVERSAL_SKILLS = {
     "oil-explore",
+    "oil-research",
     "oil-plan",
     "oil-code-review",
     "oil-govern",

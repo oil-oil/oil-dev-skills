@@ -31,7 +31,7 @@ CONTRACT_VERSION = 1
 HOME_ENV = "OIL_DEV_HOME"
 FILE_NAME = "preferences.md"
 MAX_TEXT_LENGTH = 4000
-KNOWN_SKILLS = ("oil-explore", "oil-plan", "oil-code-review", "oil-govern")
+KNOWN_SKILLS = ("oil-explore", "oil-research", "oil-plan", "oil-code-review", "oil-govern")
 NEW_FILE_HEADER = (
     "# oil-dev 个人偏好\n\n"
     "每个 Skill 一节（## Skill 名）。紧跟在 Skill 标题下的文字对所有宿主生效，"

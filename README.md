@@ -1,10 +1,10 @@
 English · [中文](README.zh-CN.md)
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="oil-dev-skills: a development workflow for AI coding agents. Explore and plan on main; delegate implementation and run independent code review in a worktree; pass the merge gate back to main, then govern. After exploration, a separate bug-fix branch finds the root cause before fixing and merges back to main.">
+  <img src="./assets/readme/hero.svg" width="100%" alt="oil-dev-skills: a development workflow for AI coding agents. Explore on main and run external primary-source research via oil-research into oil-plan; delegate implementation and run independent code review in a worktree; pass the merge gate back to main, then govern. After exploration, a separate bug-fix branch finds the root cause before fixing and merges back to main.">
 </p>
 
-`oil-dev-skills` is a set of six Agent Skills that work together. Once installed in a skill-compatible coding agent such as Claude Code or Codex, you can invoke them in plain language. They break a change into five steps: map the existing code, write a plan you can actually read, hand off implementation under a clear contract, review the diff in a clean context, and tidy up docs, tests, and worktrees at the end of a milestone. For bugs with an unknown cause, a dedicated path finds the root cause before changing production code.
+`oil-dev-skills` is a set of seven Agent Skills that work together. Once installed in a skill-compatible coding agent such as Claude Code or Codex, you can invoke them in plain language. They cover the full path from internal and external fact-finding to post-merge cleanup: map the existing code (and run deep parallel external research when evaluating tools, competitors, or primary sources), write a plan you can actually read, hand off implementation under a clear contract, review the diff in a clean context, and tidy up docs, tests, and worktrees at the end of a milestone. For bugs with an unknown cause, a dedicated path finds the root cause before changing production code.
 
 Each skill also works on its own. Small changes don't need the full workflow—the agent explains the change, edits the code directly, and runs the relevant quick tests.
 
@@ -13,6 +13,7 @@ Each skill also works on its own. Small changes don't need the full workflow—t
 As a project grows, asking an AI agent to edit code directly often runs into the same issues. Each one maps to a specific practice in this workflow:
 
 - **Writing duplicate helpers before understanding the existing code.** `oil-explore` traces call chains in read-only mode first and lists existing components and functions you can reuse.
+- **Technical evaluations or competitor research turning into single-threaded web searches packed with stale SEO filler and generic truisms.** `oil-research` anchors on local constraints first, fans out parallel sub-agents across orthogonal angles with primary-source filtering, step budgets, and metric sanity checks, and writes long reports to fixed Markdown files so `oil-plan` can build on verified facts.
 - **Plans that read like low-level implementation dumps.** `oil-plan` explains changes in terms of what changes externally, what gets reused, and what is out of scope this time, pulling out the trade-offs that need your call.
 - **Running the full test suite after every two lines of code.** The dispatch contract limits mid-coding checks to second-level compile, typecheck, and lint runs, followed by quick tests related to the change once coding is done. Full test suites and builds wait until the merge gate.
 - **Diffs that drift beyond the agreed plan, touch restricted directories, or keep piling new features onto mega-files.** Before review starts, a helper script compares the diff against the confirmed plan and project conventions and flags out-of-scope files, do-not-edit paths, and oversized code file growth upfront.
@@ -35,9 +36,10 @@ The review then handles each group differently:
 - **Do-not-edit paths** are treated as blocking issues unless the confirmed plan explicitly allowed them.
 - **Files outside the plan scope** are checked one by one: necessary additions are explained to you, while opportunistic drive-by edits are marked as blocking.
 
-## The six skills
+## The seven skills
 
-- **Explore · [`oil-explore`](skills/oil-explore/SKILL.md)**: Takes a read-only inventory of directory size, convention files, and working test and build commands. On larger repositories, it dispatches read-only sub-agents by module to trace call chains in parallel.
+- **Explore · [`oil-explore`](skills/oil-explore/SKILL.md)**: Takes a read-only inventory of directory size, convention files, and working test and build commands. On larger repositories, it dispatches read-only sub-agents by module to trace call chains in parallel, with per-worker step budgets, straggler cancellation, and bounded follow-up passes.
+- **Research · [`oil-research`](skills/oil-research/SKILL.md)**: Runs decision-oriented external research for technical selection, competitor and pricing analysis, primary-source curation, and external product breakdowns. It filters out SEO filler, checks source recency and metric caveats, fans out orthogonal parallel sub-agents (with step budgets and straggler cutoffs), and saves long reports as Markdown files under `docs/research/` (or `~/.oil-dev/research/` for standalone research), leaving a concise summary and file link in chat.
 - **Plan · [`oil-plan`](skills/oil-plan/SKILL.md)**: Scales across three levels. Small edits go straight to code; regular features align on a plan in chat; cross-module changes become a written spec that can fan out across multiple worktrees. Regular and cross-module plans get an independent critique before you see them. After implementation, it verifies the result and merges through a closing checklist. When you ask for sub-agent mode, the main agent only makes decisions—splitting work, writing contracts, making calls, and accepting results—while sub-agents do all the exploring, coding, debugging, review, and gate runs.
 - **Delegate · [`oil-delegate`](skills/oil-delegate/SKILL.md)**: Hands off a well-bounded task to locally installed CLI agents such as Claude Code, Codex, or Antigravity, returns structured results to your current session, and lets you follow up in the same thread. It can remember which agent you prefer for code review, plan critique, debugging consultations, and implementation.
 - **Review · [`oil-code-review`](skills/oil-code-review/SKILL.md)**: Reviews code diffs only, and triggers proactively before delivery, commit, PR, or merge on non-trivial features, refactors, and bug fixes. It checks scope drift and oversized file growth first, then grades by risk: fast lightweight checks for low-risk edits, and a five-part deep review in a clean context for core logic, high-risk, or oversized changes—covering end-to-end business and build verification, reuse, redundancy, runtime failure modes, and security and compatibility.
@@ -66,7 +68,7 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 
 No extra configuration is required after installation:
 
-- The scripts in `oil-explore`, `oil-plan`, `oil-code-review`, and `oil-govern` only inspect Git state and file structure. They need no API keys and work with any programming language.
+- The scripts in `oil-explore`, `oil-research`, `oil-plan`, `oil-code-review`, and `oil-govern` only inspect Git state, file structure, or local preferences. They need no API keys and work with any programming language (`oil-research` uses your host agent's built-in web search and browsing tools for external lookup).
 - On first use, `oil-delegate` detects which CLI agents are installed on your machine and asks which ones you want to enable.
 - When a task type such as code review or plan critique comes up for the first time, `oil-delegate` asks once which agent should handle it and remembers your choice. You can also say things like "Always use codex for reviews from now on." These preferences live in `oil-delegate`'s local config and are never written into the repository.
 - If you previously installed [oil-delegate](https://github.com/oil-oil/oil-delegate) on its own, keep only one copy after installing the full set so you don't end up with duplicate skill names.
@@ -77,6 +79,10 @@ Tell your agent what you want in plain language. A cross-module feature typicall
 
 ```text
 Use oil-explore to trace the full video export call chain in this repo and list existing components and helpers we can reuse.
+```
+
+```text
+Use oil-research to evaluate adding multi-language support and a web version for this product: verify competitor pricing, SEO entry terms, and engineering effort, and save a full Markdown report.
 ```
 
 ```text
@@ -132,7 +138,7 @@ If you'd rather not write it by hand, tell your agent: "Use oil-govern to genera
 
 Settings that apply only to you live in `~/.oil-dev/preferences.md` on your machine. All skills in this collection share that single file, with one section per skill written in plain language. Notes directly under a skill heading apply across all host agents, while notes under `### <host-name>` apply only to that host. This file stays out of project repositories; team-wide conventions still belong in the dev profile above.
 
-Currently, `oil-plan` reads it to decide whether sub-agent mode is on by default, and `oil-explore` reads it when fanning out parallel exploration. You can specify how each host should dispatch exploration sub-agents: which mechanism to use, which model to pick, the maximum number of sub-agents, and how to clean them up afterward.
+Currently, `oil-plan` reads it to decide whether sub-agent mode is on by default, and `oil-explore` and `oil-research` read it when fanning out parallel sub-agents (and when `oil-research` chooses the default directory for long reports). You can specify how each host should dispatch sub-agents: which mechanism to use, which model to pick, the maximum number of sub-agents, and how to clean them up afterward.
 
 ```markdown
 ## oil-plan
@@ -151,6 +157,10 @@ At most 3 exploration sub-agents.
 ### claude-code
 
 - Use the Explore sub-agent with the haiku model.
+
+## oil-research
+
+Save long research reports to ~/.oil-dev/research/.
 ```
 
 You can edit the file directly or tell your agent to save a preference for you:
@@ -163,7 +173,7 @@ Anything left unspecified uses the default: 2–3 sub-agents on a fast, lightwei
 
 ## Permissions, privacy, and boundaries
 
-- `oil-explore` is strictly read-only. `oil-code-review` and `oil-govern` are also read-only while gathering facts; before editing docs, deleting tests, or removing worktrees, they show the evidence and wait for your confirmation.
+- `oil-explore` is strictly read-only. `oil-research` only performs external lookup, read-only local anchoring, and saving Markdown research reports (under `docs/research/`, `~/.oil-dev/research/`, or a user-specified directory) without modifying application code. `oil-code-review` and `oil-govern` are also read-only while gathering facts; before editing docs, deleting tests, or removing worktrees, they show the evidence and wait for your confirmation.
 - `oil-plan` does not start cross-module code edits until open trade-offs have your sign-off.
 - Before important operations—merging into the main branch, bulk deletes, deleting branches or worktrees with unmerged commits, rewriting pushed history, changing data formats or database schemas, releasing, or changing public interfaces—an independent read-only agent checks what will be affected, whether it can be undone, and what might be missing. You then confirm with that check in front of you.
 - While isolating a root cause, `oil-bug-fix` only adds tests and temporary diagnostic logs without altering production behavior; it asks before adding automated checks or updating `AGENTS.md` or `REVIEW.md`.
