@@ -12,6 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SKILLS_DIR = REPO_ROOT / "skills"
 EXPECTED_SKILLS = {
     "oil-explore",
+    "oil-research",
     "oil-plan",
     "oil-delegate",
     "oil-code-review",
@@ -22,7 +23,7 @@ MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
 
 class CollectionStructureTest(unittest.TestCase):
-    def test_expected_five_skills_exist_without_release_bloat(self) -> None:
+    def test_expected_skills_exist_without_release_bloat(self) -> None:
         actual = {
             p.name
             for p in SKILLS_DIR.iterdir()
@@ -35,19 +36,20 @@ class CollectionStructureTest(unittest.TestCase):
             text = skill_md.read_text(encoding="utf-8")
             self.assertIn(f"name: {name}", text)
 
-    def test_root_readme_mentions_all_skills_and_has_valid_local_links(self) -> None:
-        readme = REPO_ROOT / "README.md"
-        self.assertTrue(readme.is_file())
-        content = readme.read_text(encoding="utf-8")
-        for name in EXPECTED_SKILLS:
-            self.assertIn(name, content)
-        for match in MD_LINK_RE.finditer(content):
-            target = match.group(1).strip()
-            if target.startswith(("#", "http://", "https://", "mailto:")):
-                continue
-            clean = target.split("#", 1)[0]
-            resolved = (REPO_ROOT / clean).resolve()
-            self.assertTrue(resolved.exists(), f"Broken link in README.md: {target}")
+    def test_root_readmes_mention_all_skills_and_have_valid_local_links(self) -> None:
+        for readme_name in ("README.md", "README.zh-CN.md"):
+            readme = REPO_ROOT / readme_name
+            self.assertTrue(readme.is_file(), f"Missing {readme_name}")
+            content = readme.read_text(encoding="utf-8")
+            for name in EXPECTED_SKILLS:
+                self.assertIn(name, content, f"{readme_name} missing {name}")
+            for match in MD_LINK_RE.finditer(content):
+                target = match.group(1).strip()
+                if target.startswith(("#", "http://", "https://", "mailto:")):
+                    continue
+                clean = target.split("#", 1)[0]
+                resolved = (REPO_ROOT / clean).resolve()
+                self.assertTrue(resolved.exists(), f"Broken link in {readme_name}: {target}")
 
     def test_shared_entrypoint_discovery_stays_identical(self) -> None:
         """各 Skill 独立安装所以各自带一份副本；这里防止改了一边忘了另一边。"""
@@ -106,9 +108,12 @@ class CollectionStructureTest(unittest.TestCase):
         )
 
     def test_shared_preferences_script_stays_identical(self) -> None:
-        """oil-explore 与 oil-plan 读写同一份个人偏好文件，脚本必须逐字一致。"""
-        copies = [SKILLS_DIR / name / "scripts" / "preferences.py" for name in ("oil-explore", "oil-plan")]
-        self.assertEqual(copies[0].read_bytes(), copies[1].read_bytes(), "preferences.py differs between oil-explore and oil-plan")
+        """oil-explore、oil-research 与 oil-plan 读写同一份个人偏好文件，脚本必须逐字一致。"""
+        names = ("oil-explore", "oil-research", "oil-plan")
+        copies = [SKILLS_DIR / name / "scripts" / "preferences.py" for name in names]
+        reference = copies[0].read_bytes()
+        for name, copy in zip(names[1:], copies[1:]):
+            self.assertEqual(reference, copy.read_bytes(), f"preferences.py differs between oil-explore and {name}")
 
     def test_cli_entrypoints_respond_to_help(self) -> None:
         scripts = [
@@ -116,6 +121,7 @@ class CollectionStructureTest(unittest.TestCase):
             REPO_ROOT / "scripts" / "sync_delegate.py",
             SKILLS_DIR / "oil-explore" / "scripts" / "repo_map.py",
             SKILLS_DIR / "oil-explore" / "scripts" / "preferences.py",
+            SKILLS_DIR / "oil-research" / "scripts" / "preferences.py",
             SKILLS_DIR / "oil-plan" / "scripts" / "preferences.py",
             SKILLS_DIR / "oil-delegate" / "scripts" / "delegate.py",
             SKILLS_DIR / "oil-code-review" / "scripts" / "review_helper.py",

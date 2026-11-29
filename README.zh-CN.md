@@ -1,10 +1,10 @@
 [English](README.md) · 中文
 
 <p align="center">
-  <img src="./assets/readme/hero.zh-CN.svg" width="100%" alt="oil-dev-skills：给 AI 编程 Agent 用的开发流程。主线上探索、写方案；在 worktree 里委托实现、独立审查；通过合并门禁回到主线，最后治理。探索之后另有一条修缺陷支线，先找根因再修，修好后回到主线。">
+  <img src="./assets/readme/hero.zh-CN.svg" width="100%" alt="oil-dev-skills：给 AI 编程 Agent 用的开发流程。主线上用 oil-explore 探索，外部调研支线用 oil-research 核验一手资料并汇入 oil-plan 写方案；在 worktree 里委托实现、独立审查；通过合并门禁回到主线，最后治理。探索之后另有一条修缺陷支线，先找根因再修，修好后回到主线。">
 </p>
 
-`oil-dev-skills` 是六个配合使用的 Agent Skill，装进 Claude Code、Codex 等支持 Skill 的编程 Agent 后，用自然语言就能调用。它们把一次改动拆成五步：先摸清代码，再写一份你看得懂的方案，按契约交给 Agent 实现，改完独立审查，阶段结束时整理文档、测试和 Worktree。遇到原因不明的缺陷时，另有一条先找根因、再修复的路径。
+`oil-dev-skills` 是七个配合使用的 Agent Skill，装进 Claude Code、Codex 等支持 Skill 的编程 Agent 后，用自然语言就能调用。它们覆盖一次改动从内外查证到收尾治理的完整路径：先摸清仓内代码（需要外部选型、竞品或一手资料时并行深度调研），再写一份你看得懂的方案，按契约交给 Agent 实现，改完独立审查，阶段结束时整理文档、测试和 Worktree。遇到原因不明的缺陷时，另有一条先找根因、再修复的路径。
 
 每个 Skill 都能单独使用。小改动不用走完整流程，Agent 说清改法后直接改，再跑一次相关的快测。
 
@@ -13,6 +13,7 @@
 项目变大以后，直接让 AI 改代码，常会遇到下面这些情况。每一条都对应流程里的一个具体做法：
 
 - **没看清现有代码就动手，又写了一份重复的工具函数。** `oil-explore` 先只读地查清调用链，并列出能复用的组件和函数。
+- **技术选型或竞品调研全靠单路乱搜，混进过时水文和常识套话，漏掉生产级限制。** `oil-research` 先锚定本地现状，再按正交维度并行核验一手源与时效，做口径与反事实校验，长报告固定落盘为 Markdown 文档并把已核实结论交给方案阶段。
 - **方案写得太技术，看不出到底要改什么。** `oil-plan` 用“外部有什么变化、复用什么、这次不做什么”来讲方案，把需要你拍板的取舍单独列出来。
 - **每改两行就跑一遍全量测试，时间都花在等待上。** 派发契约规定编码途中只跑编译、类型检查和 lint 这类秒级检查，写完再跑和这次改动相关的快测；全量测试和构建留到合并前再跑。
 - **改动超出了方案范围，碰了不该碰的目录，或者把新功能直接塞进了几千行的巨文件。** 审查开始前，脚本会先对照方案和项目约定，把越界文件、禁改目录与超上限净增的代码文件单独标出来。
@@ -35,9 +36,10 @@
 - **禁改目录**里的改动，除非方案明确允许，否则列为阻塞问题。
 - **超出方案范围**的文件逐个确认：确实必要的向你说明，顺手发散的列为阻塞问题。
 
-## 六个 Skill
+## 七个 Skill
 
-- **探索 · [`oil-explore`](skills/oil-explore/SKILL.md)**：只读盘点仓库的目录规模、规范文件和真实可用的测试、构建命令；大项目按模块分给几个只读子 Agent 并行查调用链。
+- **探索 · [`oil-explore`](skills/oil-explore/SKILL.md)**：只读盘点仓库的目录规模、规范文件和真实可用的测试、构建命令；大项目按模块分给几个只读子 Agent 并行查调用链，并带步数预算、掉队熔断与限次补探控制。
+- **调研 · [`oil-research`](skills/oil-research/SKILL.md)**：面向技术选型、竞品与定价评估、一手资料筛选和外部方案拆解的深度调研。去水文核验一手源与时效，按正交维度并行取证（带步数预算、掉队熔断与口径反事实自查），长报告固定落盘到 `docs/research/`（跨项目调研落盘到 `~/.oil-dev/research/`），对话里只留路径与精简结论。
 - **方案 · [`oil-plan`](skills/oil-plan/SKILL.md)**：按轻重分三级。小改动直接改；常规需求在对话里对齐方案；跨模块改造写成规格文档，可以拆到多个 Worktree 并行。常规和跨模块的方案在给你看之前，默认先经过独立挑刺。实现完成后验收，再按清单收尾合并。你要求用子 Agent 模式时，主 Agent 只做决策：拆任务、写契约、拍板和验收；探索、写代码、排查、审查和跑门禁全部交给子 Agent。
 - **委托 · [`oil-delegate`](skills/oil-delegate/SKILL.md)**：把任务交给本机已安装的 Claude Code、Codex、Antigravity 等 CLI Agent，结果带回当前会话，也能接着追问。代码审查、方案挑刺、疑难会诊和实现可以分别记住交给谁。
 - **审查 · [`oil-code-review`](skills/oil-code-review/SKILL.md)**：只审代码，在完成功能实现、重构或缺陷修复后准备交付、提交、提 PR 或合并前主动触发。先对照方案查越界与文件膨胀，再按风险分级：低风险改动走轻量核验；核心逻辑、高风险或文件膨胀改动从五个方面做独立深审，覆盖业务与打包闭环、复用、冗余、运行期错误、安全与兼容。
@@ -66,7 +68,7 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 
 安装后不需要额外配置：
 
-- `oil-explore`、`oil-plan`、`oil-code-review`、`oil-govern` 的脚本只读取 Git 和文件结构，不需要 API Key，也不限定编程语言。
+- `oil-explore`、`oil-research`、`oil-plan`、`oil-code-review`、`oil-govern` 的脚本只读取 Git、文件结构或本机偏好，不需要 API Key，也不限定编程语言（`oil-research` 联网查证复用宿主自带的检索与网页读取能力）。
 - `oil-delegate` 第一次使用时，会自动找出本机已安装的 CLI Agent，问你要启用哪些。
 - 代码审查、方案挑刺这类用途交给谁，第一次用到时问你一次就记住了，之后也可以直接说“以后 review 都交给 codex”。这些偏好保存在本机 oil-delegate 自己的配置里，不写进项目。
 - 如果之前单独装过 [oil-delegate](https://github.com/oil-oil/oil-delegate)，装整套后只保留一份，避免出现两个同名 Skill。
@@ -77,6 +79,10 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 
 ```text
 先用 oil-explore 摸清这个项目里导出视频的完整调用链，看看有哪些现成的组件和函数可以复用。
+```
+
+```text
+用 oil-research 调研一下我们给这个产品做多语言和海外网页版的机会：核实竞品定价、SEO 切入词和技术改造成本，写一份完整的 Markdown 调研报告。
 ```
 
 ```text
@@ -132,7 +138,7 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 
 只跟你自己有关的设置，写在本机的 `~/.oil-dev/preferences.md`。整个系列共用这一个文件，每个 Skill 一节，用自然语言写；紧跟在 Skill 标题下的文字对所有宿主生效，`### 宿主名` 下面的只对那个宿主生效。它不进项目仓库，团队共享的约定仍然写在上面的开发约定里。
 
-目前 `oil-plan` 会读它来决定是否默认用子 Agent 模式，`oil-explore` 会在需要并行探索时读取它。你可以写清楚在不同宿主里怎么派发探索子 Agent：用哪种机制、什么模型、最多派几个、结束后怎么回收。
+目前 `oil-plan` 会读它来决定是否默认用子 Agent 模式，`oil-explore` 和 `oil-research` 会在并行派发子 Agent（以及 `oil-research` 决定长报告默认落盘目录）时读取它。你可以写清楚在不同宿主里怎么派发子 Agent：用哪种机制、什么模型、最多派几个、结束后怎么回收。
 
 ```markdown
 ## oil-plan
@@ -151,6 +157,10 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 ### claude-code
 
 - 用 Explore 子 Agent，模型 haiku。
+
+## oil-research
+
+长调研报告统一保存到 ~/.oil-dev/research/。
 ```
 
 可以直接打开文件改，也可以告诉 Agent，由它整理后保存：
@@ -163,7 +173,7 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 
 ## 权限与适用边界
 
-- `oil-explore` 全程只读。`oil-code-review` 和 `oil-govern` 采集事实时也只读；要改规范文档、删测试或移除 Worktree 时，会先给出依据，等你确认。
+- `oil-explore` 全程只读。`oil-research` 只做外部查证、本地只读锚定和落盘 Markdown 调研报告（写入 `docs/research/`、`~/.oil-dev/research/` 或用户指定目录），不修改业务代码。`oil-code-review` 和 `oil-govern` 采集事实时也只读；要改规范文档、删测试或移除 Worktree 时，会先给出依据，等你确认。
 - `oil-plan` 在需要你拍板的问题确认之前，不会开始跨模块的修改。
 - 重要操作之前（合进主干、批量删除文件、删除带有未合入提交的分支或工作树、改写已推送的历史、改数据格式或数据库结构、打包发布、改对外接口），先由一个独立的只读 Agent 检查会影响什么、能不能撤回、有没有漏掉的东西，你看过检查结果再确认。
 - `oil-bug-fix` 找根因期间只加测试和临时日志，不改产品代码；新增自动检查、改 `AGENTS.md` 或 `REVIEW.md` 之前会先问你。
