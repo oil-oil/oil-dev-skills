@@ -3,7 +3,7 @@ name: oil-bug-fix
 description: "定位并修复原因不明的缺陷：先复现再找根因，在坏数据源头修复，判断普遍问题全仓排查并提议防再犯检查。用户报告报错、崩溃、结果不对或偶发失败且原因不明时使用；原因明确的小修补交给 oil-plan，审已写修复交给 oil-code-review，不用于新功能开发。"
 license: MIT
 metadata:
-  version: "0.1.4"
+  version: "0.1.5"
 ---
 
 # oil-bug-fix
@@ -31,7 +31,7 @@ metadata:
 
 ### 2. 找根因
 
-选最省事的办法，方法细节见 [根因排查方法](references/root-cause-methods.md)：
+若复现后未在 2–3 个已知文件内锁定源头，或问题涉及跨模块、跨进程调用链与性能瓶颈，**先主动调用 `oil-explore` 只读并行查清数据流与关键 `file:line`**，不要在主线程连续硬翻十几个文件；摸清链路后再选最省事的定位方法，方法细节见 [根因排查方法](references/root-cause-methods.md)：
 
 - **以前是好的**：在好版本和坏版本之间缩小到具体哪一次提交。提交不多时直接读 `git log` 和 `git diff`；提交多时用 `git bisect`，在临时 worktree 里跑，不动当前工作区。
 - **有一个错误的值**：从错误的输出往回追，在模块边界加临时日志，找到它第一次变错的地方。
