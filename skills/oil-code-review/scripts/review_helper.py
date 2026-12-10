@@ -43,9 +43,12 @@ DATA_OR_DOC_EXTS = {
 }
 
 
-# ---- 项目开发约定（oil-dev）解析：三个脚本各带一份逐字相同的副本，由仓库级测试校验 ----
+# ---- 项目开发约定（oil-dev）解析：四个脚本各带一份逐字相同的副本，由仓库级测试校验 ----
 DEV_PROFILE_FILES = ("AGENTS.md", "CLAUDE.md")
 DEV_PROFILE_KEYS = {
+    "静态": "static_check",
+    "静态检查": "static_check",
+    "static-check": "static_check",
     "快测": "quick_test",
     "快测命令": "quick_test",
     "quick-test": "quick_test",
@@ -55,6 +58,9 @@ DEV_PROFILE_KEYS = {
     "门禁": "merge_gate",
     "合并门禁": "merge_gate",
     "merge-gate": "merge_gate",
+    "验收": "acceptance",
+    "真实环境验收": "acceptance",
+    "acceptance": "acceptance",
     "高风险": "high_risk",
     "高风险目录": "high_risk",
     "high-risk": "high_risk",
@@ -68,9 +74,11 @@ DEV_PROFILE_KEYS = {
     "file-limit": "file_limit",
 }
 DEV_PROFILE_LABELS = {
+    "static_check": "静态",
     "quick_test": "快测",
     "full_test": "重测",
     "merge_gate": "门禁",
+    "acceptance": "验收",
     "high_risk": "高风险",
     "do_not_edit": "禁改",
     "heavy_build": "重构建",
@@ -499,9 +507,13 @@ def _print_human(report: dict[str, Any]) -> None:
         print(f"- 仓库规范文件：{rules_str}")
     profile = report.get("dev_profile")
     if profile:
-        quick = profile.get("quick_test")
-        quick_note = f"，快测 `{quick[0]}`" if quick else ""
-        print(f"- 项目开发约定：`{profile['source']}`{quick_note}")
+        notes = []
+        if profile.get("static_check"):
+            notes.append(f"静态 `{profile['static_check'][0]}`")
+        if profile.get("quick_test"):
+            notes.append(f"快测 `{profile['quick_test'][0]}`")
+        extra = f"，{'，'.join(notes)}" if notes else ""
+        print(f"- 项目开发约定：`{profile['source']}`{extra}")
         if report.get("high_risk_files"):
             risky = report["high_risk_files"]
             print(f"- [高风险目录] {len(risky)} 个文件，按独立深审处理：{', '.join(f'`{p}`' for p in risky[:20])}")

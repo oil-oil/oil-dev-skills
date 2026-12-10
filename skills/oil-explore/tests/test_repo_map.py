@@ -66,16 +66,20 @@ class RepoMapTest(unittest.TestCase):
             subprocess.run(["git", "init", "-b", "main"], cwd=str(root), check=True, capture_output=True)
             (root / "CLAUDE.md").write_text(
                 "# Project\n\n### 开发约定 oil-dev\n"
+                "- 静态检查：`swiftlint --quiet`\n"
                 "- 快测命令：`swift test --filter {target}`\n"
                 "- 门禁：`make ci`\n"
+                "- 验收：`make verify-real`\n"
                 "- 重构建：`native/`\n"
                 "- 文件上限：`600`\n",
                 encoding="utf-8",
             )
             profile = repo_map.scan_repository(root)["dev_profile"]
             self.assertEqual(profile["source"], "CLAUDE.md:3")
+            self.assertEqual(profile["static_check"], ["swiftlint --quiet"])
             self.assertEqual(profile["quick_test"], ["swift test --filter {target}"])
             self.assertEqual(profile["merge_gate"], ["make ci"])
+            self.assertEqual(profile["acceptance"], ["make verify-real"])
             self.assertEqual(profile["heavy_build"], ["native/"])
             self.assertEqual(profile["file_limit"], ["600"])
 
