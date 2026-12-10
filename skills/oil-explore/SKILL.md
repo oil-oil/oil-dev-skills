@@ -1,9 +1,9 @@
 ---
 name: oil-explore
-description: "严格只读的代码库摸底与并行探索：输出目录规模、开发约定、跨模块调用链、可复用基建与快测入口。接手陌生仓库、在多模块项目中规划新功能或重构、排查跨文件缺陷与性能问题、评估改动可行性前，或预计跨目录读多个文件时应主动先使用；不用于直接改代码、外部联网调研（oil-research）或审已写 diff（oil-code-review）。"
+description: "严格只读的代码库摸底与并行探索：输出目录规模、开发约定、跨模块调用链、可复用基建与快测入口。接手陌生仓库、跨目录摸底，或规划功能、重构与排查跨文件问题前使用；不用于直接改代码、联网调研（oil-research）或审已写 diff（oil-code-review）。"
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "0.6.1"
 ---
 
 # oil-explore

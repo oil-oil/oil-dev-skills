@@ -250,8 +250,12 @@ def _parse_color_moved_counts(colored_diff: str) -> dict[str, int]:
     in_hunk = False
     for raw in colored_diff.splitlines():
         plain = ANSI_RE.sub("", raw)
-        if plain.startswith(("diff --git ", "+++ ", "--- ")):
+        # "diff --git" 恒新文件头（hunk 内 +/- 行以符号开头不会误判）；"+++/---" 只在 hunk 外认文件头，
+        # 否则新增行内容以 "+++ " 开头会被误当文件头并丢弃整段后续计数。
+        if plain.startswith("diff --git "):
             in_hunk = False
+            continue
+        if not in_hunk and plain.startswith(("+++ ", "--- ")):
             continue
         if plain.startswith("@@ "):
             in_hunk = True
@@ -333,6 +337,11 @@ def _resolve_diff(
                 if cur_branch.strip() != base and merge_base:
                     range_args = [merge_base]
                     scope = f"{base}..working-tree"
+                    collect_untracked = include_untracked
+                elif cur_branch.strip() == base:
+                    # 恰站在基准分支上：三点式 base...HEAD 会漏掉未提交改动，改用基准点到工作区的 diff。
+                    range_args = [merge_base] if merge_base else [base]
+                    scope = f"{merge_base or base}..working-tree"
                     collect_untracked = include_untracked
                 else:
                     range_args = [f"{base}...HEAD"]

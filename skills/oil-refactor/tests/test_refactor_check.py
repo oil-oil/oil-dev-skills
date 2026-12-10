@@ -112,3 +112,31 @@ class RefactorCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RefactorCheckRegressionTest(unittest.TestCase):
+    def test_color_moved_parser_keeps_lines_after_content_starting_with_plusplus(self) -> None:
+        # hunk 内新增行内容以 "+++ " 开头时不得被误判为文件头而丢弃其后整段计数（ANSI 32=新增绿）。
+        colored = (
+            "diff --git a/a.py b/a.py\n"
+            "@@ -1,1 +1,2 @@\n"
+            "\x1b[32m+++ looks-like-header\x1b[m\n"
+            "\x1b[32m+next-added\x1b[m\n"
+            "\x1b[36m+moved-added\x1b[m\n"
+        )
+        counts = refactor_check._parse_color_moved_counts(colored)
+        self.assertEqual(counts["non_moved_added"], 2)
+        self.assertEqual(counts["moved_added"], 1)
+
+    def test_base_equal_current_branch_includes_dirty_worktree(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+            (root / "a.py").write_text("x = 2\n", encoding="utf-8")
+            report = refactor_check.analyze_refactor(root, base="main")
+            self.assertEqual(report["status"], "OK")
+            self.assertEqual(report["summary"]["changed_files"], 1)
+            self.assertEqual(report["files"][0]["path"], "a.py")

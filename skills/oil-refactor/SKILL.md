@@ -1,6 +1,6 @@
 ---
 name: oil-refactor
-description: "执行中大型仓库的结构解耦与安全重构（外部行为零变化）：按模块边界、单一来源与显式状态机拆分膨胀或跨文件耦合代码，严守 A/B/C 改动隔离与客观等价验收。拆大文件、解耦核心对象或清理重复实现时使用；不用于功能变更（oil-plan）、全仓体检（oil-govern）、排错（oil-bug-fix）或只读审查（oil-code-review）。"
+description: "执行结构解耦与安全重构（行为零变化）：按模块边界、单一来源与显式状态机拆分膨胀或跨文件耦合代码，严守 A/B/C 隔离与等价验收。拆大文件、解耦核心对象或清理重复实现时使用；不用于功能变更（oil-plan）、全仓体检（oil-govern）、排错（oil-bug-fix）或只读审查（oil-code-review）。"
 license: MIT
 metadata:
   version: "0.1.0"

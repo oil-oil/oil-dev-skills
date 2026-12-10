@@ -1,9 +1,9 @@
 ---
 name: oil-plan
-description: "按任务轻重分级制定清晰开发方案、内审挑刺，并生成带测试与构建控频红线的派发契约与合并清单。需要写开发方案、审阅现有方案、评估开工就绪、多 Worktree 派单或开启子 Agent 模式时使用；不用于只读找代码（oil-explore）、零行为变化的结构重构（oil-refactor）或审查代码（oil-code-review）。"
+description: "按任务轻重制定开发方案、内审挑刺，并生成带测试与构建控频红线的派发契约与合并清单。需要写方案、审方案、评估开工就绪、多 Worktree 派单或开子 Agent 时使用；不用于只读找代码（oil-explore）、零行为变化重构（oil-refactor）或审查代码（oil-code-review）。"
 license: MIT
 metadata:
-  version: "0.6.0"
+  version: "0.6.1"
 ---
 
 # oil-plan

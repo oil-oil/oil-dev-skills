@@ -1,9 +1,9 @@
 ---
 name: oil-govern
-description: "对长期项目执行文档实证瘦身、四层测试与构建提速、棘轮与 CI 机器防线落地，以及 Worktree 卫生与分支看板。需要体检规范文档、拆分慢测试、排查构建缓存、看清分支或把规则脚本化时使用；不用于开发方案（oil-plan）、结构重构（oil-refactor）、代码审查（oil-code-review）或排错（oil-bug-fix）。"
+description: "对长期项目做文档实证瘦身、四层测试与构建提速、棘轮与 CI 防线，以及 Worktree 卫生与分支看板。需要体检文档、拆慢测、排查构建缓存、看分支或把规则脚本化时使用；不用于方案（oil-plan）、重构（oil-refactor）、审查（oil-code-review）或排错（oil-bug-fix）。"
 license: MIT
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
 ---
 
 # oil-govern
