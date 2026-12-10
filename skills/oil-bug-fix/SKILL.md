@@ -3,7 +3,7 @@ name: oil-bug-fix
 description: "定位并修复原因不明的缺陷：先复现再找根因，在坏数据源头修复，判断普遍问题全仓同源排查并提议防再犯检查。用户报告报错、崩溃、结果不对或偶发失败且原因不明时使用；不用于新功能或原因明确的小修补（oil-plan）、纯结构重构（oil-refactor）或代码审查（oil-code-review）。"
 license: MIT
 metadata:
-  version: "0.1.8"
+  version: "0.1.6"
 ---
 
 # oil-bug-fix
