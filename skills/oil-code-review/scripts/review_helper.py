@@ -507,9 +507,13 @@ def _print_human(report: dict[str, Any]) -> None:
         print(f"- 仓库规范文件：{rules_str}")
     profile = report.get("dev_profile")
     if profile:
-        quick = profile.get("quick_test")
-        quick_note = f"，快测 `{quick[0]}`" if quick else ""
-        print(f"- 项目开发约定：`{profile['source']}`{quick_note}")
+        notes = []
+        if profile.get("static_check"):
+            notes.append(f"静态 `{profile['static_check'][0]}`")
+        if profile.get("quick_test"):
+            notes.append(f"快测 `{profile['quick_test'][0]}`")
+        extra = f"，{'，'.join(notes)}" if notes else ""
+        print(f"- 项目开发约定：`{profile['source']}`{extra}")
         if report.get("high_risk_files"):
             risky = report["high_risk_files"]
             print(f"- [高风险目录] {len(risky)} 个文件，按独立深审处理：{', '.join(f'`{p}`' for p in risky[:20])}")

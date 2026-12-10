@@ -132,7 +132,7 @@ def analyze_refactor(
     if rc != 0:
         return {"contract_version": CONTRACT_VERSION, "status": "ERROR", "error": f"不是 Git 仓库：{err.strip() or root}"}
 
-    scope, range_args, parsed, moved_counts, diff_err, auto_fallback = _diff.resolve_diff(
+    scope, range_args, parsed, moved_info, diff_err, auto_fallback = _diff.resolve_diff(
         root, base, staged, include_untracked
     )
     if diff_err or scope is None:
@@ -140,6 +140,7 @@ def analyze_refactor(
 
     profile = _load_dev_profile(root)
     existing_limit, new_limit = _diff.resolve_file_limits(profile)
+    end_ref = _diff.resolve_end_ref(range_args)
     files: list[dict[str, Any]] = []
     module_stats: dict[str, dict[str, int]] = defaultdict(lambda: {"files": 0, "added": 0, "deleted": 0})
     shrunk_oversized: list[dict[str, Any]] = []
@@ -150,8 +151,11 @@ def analyze_refactor(
 
     for rel in sorted(parsed):
         info = parsed[rel]
-        full = root / rel
-        total_lines = _diff.count_lines(full) if full.is_file() else 0
+        total_lines = (
+            0
+            if info.get("status") == "deleted" or info.get("binary")
+            else _diff.count_lines_at(root, rel, end_ref)
+        )
         net = info["added"] - info["deleted"]
         is_test = _diff.is_test_path(rel)
         entry: dict[str, Any] = {
@@ -190,8 +194,13 @@ def analyze_refactor(
             elif prior_lines > existing_limit and net < 0:
                 shrunk_oversized.append({"path": rel, "prior_lines": prior_lines, "total_lines": total_lines, "net_lines": net})
 
-    tracked_changed = sum(moved_counts.values())
-    moved_total = moved_counts["moved_added"] + moved_counts["moved_deleted"]
+    color_moved_ok = bool(moved_info.get("color_moved_available", True))
+    tracked_changed = (
+        moved_info["moved_added"] + moved_info["moved_deleted"]
+        + moved_info["non_moved_added"] + moved_info["non_moved_deleted"]
+    )
+    moved_total = moved_info["moved_added"] + moved_info["moved_deleted"]
+    moved_ratio = (round(moved_total / tracked_changed, 3) if tracked_changed else 0.0) if color_moved_ok else None
     test_warnings: list[str] = []
     if test_deleted:
         test_warnings.append(f"删除了 {len(test_deleted)} 个测试文件，需确认测试总数未减少")
@@ -210,8 +219,14 @@ def analyze_refactor(
             "untracked_files": untracked_files,
         },
         "move_analysis": {
-            **moved_counts,
-            "moved_ratio": round(moved_total / tracked_changed, 3) if tracked_changed else 0.0,
+            "color_moved_available": color_moved_ok,
+            "color_moved_error": moved_info.get("color_moved_error"),
+            "moved_added": moved_info["moved_added"], "moved_deleted": moved_info["moved_deleted"],
+            "non_moved_added": moved_info["non_moved_added"], "non_moved_deleted": moved_info["non_moved_deleted"],
+            "moved_ratio": moved_ratio,
+            "renamed_files": moved_info.get("renamed_files", 0),
+            "non_moved_lines": moved_info.get("non_moved_lines", []),
+            "non_moved_lines_truncated": bool(moved_info.get("non_moved_lines_truncated", False)),
             "untracked_excluded_from_color_moved": bool(untracked_files),
         },
         "modules": [
@@ -237,13 +252,26 @@ def _print_human(report: dict[str, Any]) -> None:
     if report.get("auto_fallback"):
         print("- 注意：工作区无未提交改动，已自动回退核对上述已提交范围；如需其他范围请传 `--base`。")
     print(f"- 改动总览：{s['changed_files']} 个文件（删除 {s['deleted_files']} 个），+{s['total_added']} / -{s['total_deleted']} 行")
-    print(
-        f"- 搬移统计（git color-moved）：纯搬移 +{mv['moved_added']}/-{mv['moved_deleted']} 行"
-        f"（占已跟踪变动行 {round(mv['moved_ratio'] * 100, 1)}%），非搬移 +{mv['non_moved_added']}/-{mv['non_moved_deleted']} 行"
-    )
+    if not mv.get("color_moved_available", True):
+        print(f"- 搬移统计不可用（需 Git 2.19+ 支持 --color-moved，请人工核对改动）：{mv.get('color_moved_error') or '未知错误'}")
+    else:
+        print(
+            f"- 搬移统计（git color-moved）：纯搬移 +{mv['moved_added']}/-{mv['moved_deleted']} 行"
+            f"（占已跟踪变动行 {round((mv['moved_ratio'] or 0.0) * 100, 1)}%），非搬移 +{mv['non_moved_added']}/-{mv['non_moved_deleted']} 行"
+        )
+    if mv.get("renamed_files"):
+        print(f"- 提示：另有 {mv['renamed_files']} 个重命名文件主体已由 Git 折叠，不计入行级搬移占比")
     if mv.get("untracked_excluded_from_color_moved"):
         print(f"- 提示：存在 {len(s['untracked_files'])} 个未跟踪新文件，未纳入 color-moved 配对；如需精确配对可先 `git add -N` 或提交")
-    print(f"- A 类纯搬移复核命令：`{report['color_moved_command']}`")
+    if mv.get("non_moved_lines"):
+        trunc_note = "（已截断，完整明细见 git diff）" if mv.get("non_moved_lines_truncated") else ""
+        print(f"- 非搬移改动行明细（核对是否仅为 import/路径/可见性调整）{trunc_note}：")
+        for item in mv["non_moved_lines"]:
+            more = f"（仅展示前 {len(item['lines'])}/{item['total']} 行）" if item.get("truncated") else ""
+            print(f"  - `{item['path']}`{more}")
+            for line in item["lines"]:
+                print(f"    {line}")
+    print(f"- 供人在彩色终端复核的命令：`{report['color_moved_command']}`")
     if report["modules"]:
         print("- 受影响模块：" + ", ".join(f"`{m['module']}` ({m['files']} 文件, {m['net']:+d})" for m in report["modules"][:10]))
     if report["shrunk_oversized_files"]:

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import subprocess
 import tempfile
 import unittest
@@ -154,6 +156,11 @@ class ReviewHelperTest(unittest.TestCase):
             self.assertEqual(profile["source"], "AGENTS.md:8")
             self.assertEqual(profile["static_check"], ["ruff check"])
             self.assertEqual(profile["quick_test"], ["pytest tests/{target} -q"])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                review_helper._print_human(report)
+            self.assertIn("静态 `ruff check`", buf.getvalue())
+            self.assertIn("快测 `pytest tests/{target} -q`", buf.getvalue())
             self.assertEqual(profile["acceptance"], ["pytest -m acceptance"])
             # 代码块里的示例和后面其他小节里的同名条目都不能混进来
             self.assertEqual(profile["high_risk"], ["src/storage/**"])

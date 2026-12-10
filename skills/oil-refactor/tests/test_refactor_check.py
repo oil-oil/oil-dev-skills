@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
+import json
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT_PATH = Path(__file__).resolve().parents[1] / "scripts" / "refactor_check.py"
 SPEC = importlib.util.spec_from_file_location("refactor_check", SCRIPT_PATH)
@@ -178,6 +182,110 @@ class RefactorCheckRegressionTest(unittest.TestCase):
             self.assertGreaterEqual(mv["moved_deleted"], 18)
             self.assertEqual(mv["non_moved_added"], 1)
             self.assertEqual(mv["non_moved_deleted"], 0)
+            self.assertTrue(mv["color_moved_available"])
+            self.assertEqual(len(mv["non_moved_lines"]), 1)
+            self.assertEqual(mv["non_moved_lines"][0]["path"], "origin.py")
+            self.assertTrue(any("from target import transform_record_0" in ln for ln in mv["non_moved_lines"][0]["lines"]))
+
+    def test_invalid_range_returns_error_and_nonzero_exit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = refactor_check.main(["--workspace", str(root), "--base", "nonexistent_ref..HEAD", "--json"])
+            self.assertEqual(rc, 1)
+            payload = json.loads(buf.getvalue())
+            self.assertEqual(payload["status"], "ERROR")
+            self.assertTrue(payload["error"])
+
+    def test_color_moved_failure_degrades_explicitly_without_faking_zero_ratio(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            (root / "a.py").write_text("x = 1\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+            (root / "a.py").write_text("x = 2\n", encoding="utf-8")
+
+            orig_run_git = refactor_check._diff.run_git
+
+            def fake_run_git(r: Path, args: list[str]) -> tuple[int, str, str]:
+                if any("--color-moved" in a for a in args):
+                    return 129, "", "error: unknown option `color-moved=dimmed-zebra'"
+                return orig_run_git(r, args)
+
+            with mock.patch.object(refactor_check._diff, "run_git", side_effect=fake_run_git):
+                report = refactor_check.analyze_refactor(root)
+            self.assertEqual(report["status"], "OK")
+            mv = report["move_analysis"]
+            self.assertFalse(mv["color_moved_available"])
+            self.assertIn("color-moved", mv["color_moved_error"])
+            self.assertIsNone(mv["moved_ratio"])
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                refactor_check._print_human(report)
+            self.assertIn("Git 2.19+", buf.getvalue())
+
+    def test_git_mv_with_import_edit_reports_renamed_files_and_non_moved_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            body = "\n".join(f"def fn_{i}():\n    return {i}" for i in range(15))
+            (root / "old_mod.py").write_text("import os\n" + body + "\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+
+            _git(root, "mv", "old_mod.py", "new_mod.py")
+            (root / "new_mod.py").write_text("import sys\n" + body + "\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "refactor: rename module")
+
+            report = refactor_check.analyze_refactor(root, base="HEAD~1..HEAD")
+            self.assertEqual(report["status"], "OK")
+            mv = report["move_analysis"]
+            self.assertEqual(mv["renamed_files"], 1)
+            self.assertTrue(any(item["path"] == "new_mod.py" for item in mv["non_moved_lines"]))
+            all_lines = [ln for item in mv["non_moved_lines"] for ln in item["lines"]]
+            self.assertTrue(any("import sys" in ln for ln in all_lines))
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                refactor_check._print_human(report)
+            human = buf.getvalue()
+            self.assertIn("另有 1 个重命名文件主体已由 Git 折叠", human)
+            self.assertIn("import sys", human)
+            self.assertIn("供人在彩色终端复核", human)
+
+    def test_historical_range_uses_commit_snapshot_not_dirty_worktree_for_prior_lines(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            (root / "AGENTS.md").write_text("## 开发约定（oil-dev）\n- 文件上限：`50`\n", encoding="utf-8")
+            (root / "big.py").write_text("\n".join(f"v_{i} = {i}" for i in range(70)) + "\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "c1")
+            c1 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(root), text=True).strip()
+
+            # c2 把大文件从 70 行拆减到 40 行
+            (root / "big.py").write_text("\n".join(f"v_{i} = {i}" for i in range(40)) + "\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "c2")
+            c2 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(root), text=True).strip()
+
+            # 后续工作区把 big.py 改到 10 行（不应污染 c1..c2 的历史行数计算）
+            (root / "big.py").write_text("\n".join(f"v_{i} = {i}" for i in range(10)) + "\n", encoding="utf-8")
+
+            report = refactor_check.analyze_refactor(root, base=f"{c1}..{c2}")
+            self.assertEqual(report["status"], "OK")
+            entry = next(f for f in report["files"] if f["path"] == "big.py")
+            self.assertEqual(entry["total_lines"], 40)
+            self.assertEqual(len(report["shrunk_oversized_files"]), 1)
+            self.assertEqual(report["shrunk_oversized_files"][0]["prior_lines"], 70)
+            self.assertEqual(report["shrunk_oversized_files"][0]["total_lines"], 40)
 
 
 if __name__ == "__main__":
