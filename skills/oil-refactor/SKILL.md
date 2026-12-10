@@ -87,4 +87,5 @@ REFACTOR_CHECK --workspace "<项目路径>" --base main
 
 - [references/safe-refactor-playbook.md](references/safe-refactor-playbook.md)：规划结构边界、执行 A/B/C 核对、按模块类型做客观等价验收以及管理冻结窗与棘轮基线时阅读。
 - [scripts/refactor_check.py](scripts/refactor_check.py)：零第三方依赖的只读重构核对脚本，采集搬移/修改行统计、模块与文件行数变化、测试文件增减提示及开发约定入口。
-- [tests/test_refactor_check.py](tests/test_refactor_check.py)：`refactor_check.py` 的回归测试，仅在修改脚本时运行。
+- [scripts/refactor_diff.py](scripts/refactor_diff.py)：`refactor_check.py` 调用的 Git 范围与 `--color-moved` 搬移色解析辅助模块（不单独调用）。
+- [tests/test_refactor_check.py](tests/test_refactor_check.py)：`refactor_check.py` 与 `refactor_diff.py` 的回归测试，仅在修改脚本时运行。

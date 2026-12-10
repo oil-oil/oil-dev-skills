@@ -110,10 +110,6 @@ class RefactorCheckTest(unittest.TestCase):
             self.assertEqual(non_git["status"], "ERROR")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class RefactorCheckRegressionTest(unittest.TestCase):
     def test_color_moved_parser_keeps_lines_after_content_starting_with_plusplus(self) -> None:
         # hunk 内新增行内容以 "+++ " 开头时不得被误判为文件头而丢弃其后整段计数（ANSI 32=新增绿）。
@@ -140,3 +136,49 @@ class RefactorCheckRegressionTest(unittest.TestCase):
             self.assertEqual(report["status"], "OK")
             self.assertEqual(report["summary"]["changed_files"], 1)
             self.assertEqual(report["files"][0]["path"], "a.py")
+
+    def test_color_moved_ignores_custom_git_color_and_diff_config(self) -> None:
+        """自定义 git color.diff.* 颠倒配色或关闭 color.ui 时，仍能靠显式 -c 锁定精准识别搬移行。"""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_repo(root)
+            # 在仓库本地配置里故意颠倒所有 diff / moved 颜色并开启 noprefix
+            for key, val in (
+                ("color.ui", "never"),
+                ("color.diff.old", "cyan"),
+                ("color.diff.new", "magenta"),
+                ("color.diff.oldMoved", "green"),
+                ("color.diff.newMoved", "red"),
+                ("color.diff.oldMovedDimmed", "red"),
+                ("color.diff.newMovedDimmed", "green"),
+                ("color.diff.oldMovedAlternative", "green"),
+                ("color.diff.newMovedAlternative", "red"),
+                ("diff.noprefix", "true"),
+            ):
+                _git(root, "config", key, val)
+
+            moved_block = "\n".join(
+                f"def transform_record_{i}(payload, scale):\n    return [entry * scale + {i} for entry in payload]"
+                for i in range(10)
+            )
+            (root / "origin.py").write_text(moved_block + "\nVALUE = 1\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "init")
+
+            _git(root, "checkout", "-b", "refactor/custom-color")
+            (root / "origin.py").write_text("from target import transform_record_0\nVALUE = 1\n", encoding="utf-8")
+            (root / "target.py").write_text(moved_block + "\n", encoding="utf-8")
+            _git(root, "add", ".")
+            _git(root, "commit", "-m", "refactor: pure move under custom git colors")
+
+            report = refactor_check.analyze_refactor(root, base="main")
+            self.assertEqual(report["status"], "OK")
+            mv = report["move_analysis"]
+            self.assertGreaterEqual(mv["moved_added"], 18)
+            self.assertGreaterEqual(mv["moved_deleted"], 18)
+            self.assertEqual(mv["non_moved_added"], 1)
+            self.assertEqual(mv["non_moved_deleted"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
