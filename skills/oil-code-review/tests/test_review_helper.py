@@ -133,7 +133,9 @@ class ReviewHelperTest(unittest.TestCase):
                 "# Rules\n\n"
                 "```markdown\n## 示例（oil-dev）\n- 高风险：`src/ui/**`\n```\n\n"
                 "## 开发约定（oil-dev）\n\n"
+                "- **静态**：`ruff check`\n"
                 "- **快测**：`pytest tests/{target} -q`\n"
+                "- 验收：`pytest -m acceptance`\n"
                 "- 高风险：`src/storage/**`\n"
                 "- 禁改: vendor/, generated/\n\n"
                 "## Other\n- 高风险：`src/ui/**`\n",
@@ -150,7 +152,9 @@ class ReviewHelperTest(unittest.TestCase):
             report = review_helper.collect_review_context(root)
             profile = report["dev_profile"]
             self.assertEqual(profile["source"], "AGENTS.md:8")
+            self.assertEqual(profile["static_check"], ["ruff check"])
             self.assertEqual(profile["quick_test"], ["pytest tests/{target} -q"])
+            self.assertEqual(profile["acceptance"], ["pytest -m acceptance"])
             # 代码块里的示例和后面其他小节里的同名条目都不能混进来
             self.assertEqual(profile["high_risk"], ["src/storage/**"])
             self.assertEqual(profile["do_not_edit"], ["vendor/", "generated/"])

@@ -22,6 +22,7 @@ EXPECTED_SKILLS = (
     "oil-code-review",
     "oil-govern",
     "oil-bug-fix",
+    "oil-refactor",
 )
 UNIVERSAL_SKILLS = {
     "oil-explore",
@@ -30,6 +31,7 @@ UNIVERSAL_SKILLS = {
     "oil-code-review",
     "oil-govern",
     "oil-bug-fix",
+    "oil-refactor",
 }
 
 

@@ -160,7 +160,9 @@ class AuditRepoTest(unittest.TestCase):
             (root / "src" / "storage" / "db.py").write_text("1\n", encoding="utf-8")
             (root / "AGENTS.md").write_text(
                 "# Rules\n\n## Dev profile (oil-dev)\n\n"
+                "- static-check: `ruff check`\n"
                 "- quick-test: `pytest -q {target}`\n"
+                "- acceptance: `make e2e-real`\n"
                 "- high-risk: `src/storage/**`, `src/legacy/**`\n"
                 "- do-not-edit: `generated/`\n",
                 encoding="utf-8",
@@ -169,7 +171,9 @@ class AuditRepoTest(unittest.TestCase):
             _git(root, "commit", "-m", "init")
 
             docs = audit_repo.run_governance_audit(root, scope="docs")["docs"]
+            self.assertEqual(docs["dev_profile"]["static_check"], ["ruff check"])
             self.assertEqual(docs["dev_profile"]["quick_test"], ["pytest -q {target}"])
+            self.assertEqual(docs["dev_profile"]["acceptance"], ["make e2e-real"])
             self.assertEqual(docs["dev_profile_missing_keys"], ["merge_gate"])
             self.assertEqual(docs["dev_profile_unmatched_patterns"], ["src/legacy/**"])
 

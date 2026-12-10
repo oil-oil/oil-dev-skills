@@ -18,6 +18,7 @@ EXPECTED_SKILLS = {
     "oil-code-review",
     "oil-govern",
     "oil-bug-fix",
+    "oil-refactor",
 }
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
@@ -79,6 +80,7 @@ class CollectionStructureTest(unittest.TestCase):
             ("repo_map", "oil-explore/scripts/repo_map.py"),
             ("review_helper", "oil-code-review/scripts/review_helper.py"),
             ("audit_repo", "oil-govern/scripts/audit_repo.py"),
+            ("refactor_check", "oil-refactor/scripts/refactor_check.py"),
         ):
             spec = importlib.util.spec_from_file_location(f"profile_{name}", SKILLS_DIR / rel)
             assert spec and spec.loader
@@ -126,6 +128,7 @@ class CollectionStructureTest(unittest.TestCase):
             SKILLS_DIR / "oil-delegate" / "scripts" / "delegate.py",
             SKILLS_DIR / "oil-code-review" / "scripts" / "review_helper.py",
             SKILLS_DIR / "oil-govern" / "scripts" / "audit_repo.py",
+            SKILLS_DIR / "oil-refactor" / "scripts" / "refactor_check.py",
         ]
         for script in scripts:
             proc = subprocess.run(

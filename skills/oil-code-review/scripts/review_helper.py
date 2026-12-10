@@ -43,9 +43,12 @@ DATA_OR_DOC_EXTS = {
 }
 
 
-# ---- 项目开发约定（oil-dev）解析：三个脚本各带一份逐字相同的副本，由仓库级测试校验 ----
+# ---- 项目开发约定（oil-dev）解析：四个脚本各带一份逐字相同的副本，由仓库级测试校验 ----
 DEV_PROFILE_FILES = ("AGENTS.md", "CLAUDE.md")
 DEV_PROFILE_KEYS = {
+    "静态": "static_check",
+    "静态检查": "static_check",
+    "static-check": "static_check",
     "快测": "quick_test",
     "快测命令": "quick_test",
     "quick-test": "quick_test",
@@ -55,6 +58,9 @@ DEV_PROFILE_KEYS = {
     "门禁": "merge_gate",
     "合并门禁": "merge_gate",
     "merge-gate": "merge_gate",
+    "验收": "acceptance",
+    "真实环境验收": "acceptance",
+    "acceptance": "acceptance",
     "高风险": "high_risk",
     "高风险目录": "high_risk",
     "high-risk": "high_risk",
@@ -68,9 +74,11 @@ DEV_PROFILE_KEYS = {
     "file-limit": "file_limit",
 }
 DEV_PROFILE_LABELS = {
+    "static_check": "静态",
     "quick_test": "快测",
     "full_test": "重测",
     "merge_gate": "门禁",
+    "acceptance": "验收",
     "high_risk": "高风险",
     "do_not_edit": "禁改",
     "heavy_build": "重构建",

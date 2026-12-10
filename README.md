@@ -1,10 +1,10 @@
 English · [中文](README.zh-CN.md)
 
 <p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="oil-dev-skills: a development workflow for AI coding agents. Explore on main and run external primary-source research via oil-research into oil-plan; delegate implementation and run independent code review in a worktree; pass the merge gate back to main, then govern. After exploration, a separate bug-fix branch finds the root cause before fixing and merges back to main.">
+  <img src="./assets/readme/hero.svg" width="100%" alt="oil-dev-skills: a development workflow for AI coding agents. Explore on main and run external primary-source research via oil-research into oil-plan; branch into a worktree to delegate implementation and run independent code review; pass the merge gate back to main, then govern. Two dedicated side tracks handle unknown-cause debugging (oil-bug-fix) and behavior-preserving structural refactoring (oil-refactor) before returning through the merge gate.">
 </p>
 
-`oil-dev-skills` is a set of seven Agent Skills that work together. Once installed in a skill-compatible coding agent such as Claude Code or Codex, you can invoke them in plain language. They cover the full path from internal and external fact-finding to post-merge cleanup: map the existing code (and run deep parallel external research when evaluating tools, competitors, or primary sources), write a plan you can actually read, hand off implementation under a clear contract, review the diff in a clean context, and tidy up docs, tests, and worktrees at the end of a milestone. For bugs with an unknown cause, a dedicated path finds the root cause before changing production code.
+`oil-dev-skills` is a set of eight Agent Skills that work together. Once installed in a skill-compatible coding agent such as Claude Code or Codex, you can invoke them in plain language. They cover the full path from internal and external fact-finding to post-merge cleanup: map the existing code (and run deep parallel external research when evaluating tools, competitors, or primary sources), write a plan you can actually read, hand off implementation under a clear contract, review the diff in a clean context, and tidy up docs, tests, build pipelines, and worktrees at the end of a milestone. Two dedicated tracks handle unknown-cause bugs (`oil-bug-fix`) and zero-behavior-change structural refactoring (`oil-refactor`).
 
 Each skill also works on its own. Small changes don't need the full workflow—the agent explains the change, edits the code directly, and runs the relevant quick tests.
 
@@ -17,9 +17,10 @@ As a project grows, asking an AI agent to edit code directly often runs into the
 - **Plans that read like low-level implementation dumps.** `oil-plan` explains changes in terms of what changes externally, what gets reused, and what is out of scope this time, pulling out the trade-offs that need your call.
 - **Running the full test suite after every two lines of code.** The dispatch contract limits mid-coding checks to second-level compile, typecheck, and lint runs, followed by quick tests related to the change once coding is done. Full test suites and builds wait until the merge gate.
 - **Diffs that drift beyond the agreed plan, touch restricted directories, or keep piling new features onto mega-files.** Before review starts, a helper script compares the diff against the confirmed plan and project conventions and flags out-of-scope files, do-not-edit paths, and oversized code file growth upfront.
-- **Quick tests quietly growing slow, or heavy native builds re-running after unrelated edits.** `oil-govern` checks whether quick tests support scoped filtering and tracks oversized code files, while the dev profile lets you declare optional `heavy-build` triggers and a `file-limit`—and turn recurring hard rules into repo-local static checks.
+- **Quick tests quietly growing slow, build caches getting busted, or all-mock test suites hiding real-world stalls.** `oil-govern` structures tests into four tiers (L0–L3), separates fast debug builds from release packaging, troubleshoots build cache invalidation so speedups live on the default path, and installs automated guardrails (ratchets, incremental linters, Git hooks, CI, and real-scale metric checks).
+- **Files bloating past thousands of lines—or core objects splintering across dozens of coupled extension files—while refactoring risks silently breaking working behavior.** `oil-refactor` decouples code along module compile boundaries, single source of truth (SSOT), and explicit state machines while enforcing strict A/B/C change separation (pure moves, characterization-tested equivalent refactors, and zero mixed behavior changes) with objective equivalence verification and ratchet tightening in the same PR.
 - **Patching symptoms while the same bug pattern remains elsewhere.** `oil-bug-fix` reproduces the failure and traces the root cause so the fix happens where bad data originates. It then checks whether the issue is systemic—if so, it scans the repo, fixes matching cases together, and proposes a deterministic check or review rule so it doesn't come back.
-- **`AGENTS.md` growing bloated, drifting out of sync with the code, and stale worktrees piling up.** `oil-govern` trims `AGENTS.md` into a task-routed entrypoint, deduplicates rules copied across topic docs and repo-local skills, and checks documentation links, freshness, test tiering, and worktree merge status before proposing cleanup.
+- **`AGENTS.md` growing bloated, drifting out of sync with the code, and stale worktrees or orphan build caches piling up.** `oil-govern` trims `AGENTS.md` into a task-routed entrypoint, prunes redundant AI-facing docs via three-bucket triage and blind ablation, cleans zombie rules from real transcripts, and checks documentation links, freshness, and worktree merge status before proposing cleanup.
 - **Losing track of branches: an agent editing in another worktree, local `main` drifting from the remote, work that only exists on one machine.** `oil-govern` builds a branch board that shows where every branch lives, whether it is pushed and merged, what it changes, and what to do with it, with its own recommendation for each one.
 
 ## Check scope before reviewing
@@ -36,15 +37,16 @@ The review then handles each group differently:
 - **Do-not-edit paths** are treated as blocking issues unless the confirmed plan explicitly allowed them.
 - **Files outside the plan scope** are checked one by one: necessary additions are explained to you, while opportunistic drive-by edits are marked as blocking.
 
-## The seven skills
+## The eight skills
 
-- **Explore · [`oil-explore`](skills/oil-explore/SKILL.md)**: Takes a read-only inventory of directory size, convention files, and working test and build commands. On larger repositories, it dispatches read-only sub-agents by module to trace call chains in parallel, with per-worker step budgets, straggler cancellation, and bounded follow-up passes.
+- **Explore · [`oil-explore`](skills/oil-explore/SKILL.md)**: Takes a read-only inventory of directory size, convention files, and working test and build commands. On larger repositories, it dispatches read-only sub-agents by module to trace call chains in parallel (including flagging core objects scattered across many coupled extension files), with per-worker step budgets, straggler cancellation, and bounded follow-up passes.
 - **Research · [`oil-research`](skills/oil-research/SKILL.md)**: Runs decision-oriented external research for technical selection, competitor and pricing analysis, primary-source curation, and external product breakdowns. It filters out SEO filler, checks source recency and metric caveats, fans out orthogonal parallel sub-agents (with step budgets and straggler cutoffs), and saves long reports as Markdown files under `docs/research/` (or `~/.oil-dev/research/` for standalone research), leaving a concise summary and file link in chat.
-- **Plan · [`oil-plan`](skills/oil-plan/SKILL.md)**: Scales across three levels. Small edits go straight to code; regular features align on a plan in chat; cross-module changes become a written spec that can fan out across multiple worktrees. Regular and cross-module plans get an independent critique before you see them. After implementation, it verifies the result and merges through a closing checklist. When you ask for sub-agent mode, the main agent only makes decisions—splitting work, writing contracts, making calls, and accepting results—while sub-agents do all the exploring, coding, debugging, review, and gate runs.
+- **Plan · [`oil-plan`](skills/oil-plan/SKILL.md)**: Scales across three levels. Small edits go straight to code; regular features align on a plan in chat; cross-module changes become a written spec that can fan out across multiple worktrees with isolated build caches. Regular and cross-module plans get an independent critique before you see them, checking SSOT, explicit state machines, and observability conventions. After implementation, it verifies structured gate reports and merges through a closing checklist. When you ask for sub-agent mode, the main agent only makes decisions while sub-agents do all the execution.
 - **Delegate · [`oil-delegate`](skills/oil-delegate/SKILL.md)**: Hands off a well-bounded task to locally installed CLI agents such as Claude Code, Codex, or Antigravity, returns structured results to your current session, and lets you follow up in the same thread. It can remember which agent you prefer for code review, plan critique, debugging consultations, and implementation.
-- **Review · [`oil-code-review`](skills/oil-code-review/SKILL.md)**: Reviews code diffs only, and triggers proactively before delivery, commit, PR, or merge on non-trivial features, refactors, and bug fixes. It checks scope drift and oversized file growth first, then grades by risk: fast lightweight checks for low-risk edits, and a five-part deep review in a clean context for core logic, high-risk, or oversized changes—covering end-to-end business and build verification, reuse, redundancy, runtime failure modes, and security and compatibility.
-- **Bug Fix · [`oil-bug-fix`](skills/oil-bug-fix/SKILL.md)**: Handles bugs whose cause isn't obvious yet. It reproduces the issue with a failing test, locates the root cause through git bisect, backward value tracing, or controlled experiments, and fixes where the bad state starts. If the pattern is systemic, it scans the repo to fix matching spots together and proposes an automated check or review rule. Small fixes with a known cause go straight through `oil-plan`.
-- **Govern · [`oil-govern`](skills/oil-govern/SKILL.md)**: Audits documentation, test tiers, and git worktrees, shows a branch board with a recommendation for every unmerged branch, helps generate and maintain your project's dev profile, and turns hard project rules into deterministic repo checks. The board is drawn as UI when your agent can render it, and as Markdown otherwise.
+- **Review · [`oil-code-review`](skills/oil-code-review/SKILL.md)**: Reviews code diffs only, and triggers proactively before delivery, commit, PR, or merge on non-trivial features, refactors, and bug fixes. It checks scope drift, oversized file growth, and refactor A/B/C isolation first, then grades by risk: fast lightweight checks for low-risk edits, and a five-part deep review in a clean context for core logic, high-risk, or oversized changes—covering real-metric testing, SSOT/structural boundaries, redundancy, runtime errors and stable error codes, and security/compatibility. Follow-up rounds resume the same review thread on incremental diffs only.
+- **Refactor · [`oil-refactor`](skills/oil-refactor/SKILL.md)**: Executes behavior-preserving structural refactoring in mid-to-large repositories. It establishes module compile boundaries, single source of truth (SSOT), explicit state machines, split domain state, and platform isolation; strictly separates Type A (pure moves verified via `git diff --color-moved`), Type B (characterization-tested equivalent refactors with objective equivalence checks), and forbidden Type C (behavior changes); ships reversible small PRs outside the 48-hour release freeze; and tightens repo ratchets in the same PR.
+- **Bug Fix · [`oil-bug-fix`](skills/oil-bug-fix/SKILL.md)**: Handles bugs whose cause isn't obvious yet. It reproduces the issue with a failing test, uses existing structured logs, stable error codes, or diagnostic bundles alongside git bisect, backward value tracing, or controlled experiments to locate the root cause, and fixes where the bad state starts. For expensive remote or real-device runs, it collects all failures and logs in one complete pass before batch-fixing. If the pattern is systemic—or observability gaps caused guesswork—it proposes an automated check, observability improvement, or review rule. Small fixes with a known cause go straight through `oil-plan`.
+- **Govern · [`oil-govern`](skills/oil-govern/SKILL.md)**: Audits documentation (including four-step AI-doc pruning with blind ablation and transcript review), four-tier testing (L0–L3) and build cache bottlenecks, worktrees and orphan build caches, shows a branch board with a recommendation for every unmerged branch, generates and maintains your project's dev profile, and turns hard rules into multi-metric ratchets, incremental linters, versioned Git hooks, and CI/Merge Train guardrails. The board is drawn as UI when your agent can render it, and as Markdown otherwise.
 
 ## Installation
 
@@ -68,7 +70,7 @@ npx skills add oil-oil/oil-dev-skills --skill oil-code-review
 
 No extra configuration is required after installation:
 
-- The scripts in `oil-explore`, `oil-research`, `oil-plan`, `oil-code-review`, and `oil-govern` only inspect Git state, file structure, or local preferences. They need no API keys and work with any programming language (`oil-research` uses your host agent's built-in web search and browsing tools for external lookup).
+- The scripts in `oil-explore`, `oil-research`, `oil-plan`, `oil-code-review`, `oil-govern`, and `oil-refactor` only inspect Git state, file structure, or local preferences. They need no API keys and work with any programming language (`oil-research` uses your host agent's built-in web search and browsing tools for external lookup).
 - On first use, `oil-delegate` detects which CLI agents are installed on your machine and asks which ones you want to enable.
 - When a task type such as code review or plan critique comes up for the first time, `oil-delegate` asks once which agent should handle it and remembers your choice. You can also say things like "Always use codex for reviews from now on." These preferences live in `oil-delegate`'s local config and are never written into the repository.
 - If you previously installed [oil-delegate](https://github.com/oil-oil/oil-delegate) on its own, keep only one copy after installing the full set so you don't end up with duplicate skill names.
@@ -117,20 +119,28 @@ When you run into a bug whose cause isn't clear, describe the symptom directly:
 Use oil-bug-fix to investigate: overseas users report that some orders in the daily report are counted under the previous day, and we haven't been able to reproduce it locally.
 ```
 
+When a core module has bloated into mega-files or scattered extensions and you need to decouple it without changing external behavior:
+
+```text
+Use oil-refactor to split the bloated export controller into isolated sub-modules: do pure file moves first, then add characterization tests before consolidating its boolean flags into an explicit state machine.
+```
+
 ## Project dev profile (recommended)
 
-Add a section whose heading contains `oil-dev` to the target repository's `AGENTS.md` to record your quick test command, merge gate, high-risk paths, and do-not-edit paths:
+Add a section whose heading contains `oil-dev` to the target repository's `AGENTS.md` to record your L0–L3 test/check commands, high-risk paths, and do-not-edit paths:
 
 ```markdown
 ## Dev profile (oil-dev)
 
+- static-check: `ruff check`
 - quick-test: `pytest tests/{target} -q`
 - merge-gate: `make ci`
+- acceptance: `make acceptance`
 - high-risk: `src/storage/**`, `src/auth/**`, `migrations/`
 - do-not-edit: `vendor/`, `src/generated/**`
 ```
 
-Once added, the skills read it directly: `oil-explore` stops guessing test commands, `oil-plan` copies `quick-test` and `merge-gate` into the dispatch contract, and `oil-code-review` flags changes in `high-risk` and `do-not-edit` paths as shown above. Without this section, each skill falls back to its built-in defaults.
+`static-check` (L0, <5s) and `acceptance` (L3, real-environment/large-sample) are optional alongside the required `quick-test` (L1), `merge-gate` (L2), and `high-risk` entries. Once added, the skills read it directly: `oil-explore` stops guessing test commands, `oil-plan` copies them into the dispatch contract, `oil-code-review` flags changes in `high-risk` and `do-not-edit` paths as shown above, and `oil-refactor` uses it to verify shrunk oversized files and run the matching checks. Without this section, each skill falls back to its built-in defaults.
 
 If you'd rather not write it by hand, tell your agent: "Use oil-govern to generate a dev profile for this repo." See [dev-profile.md](skills/oil-govern/references/dev-profile.md) for the format and generation steps.
 
@@ -176,11 +186,20 @@ Anything left unspecified uses the default: 2–3 sub-agents on a fast, lightwei
 - `oil-explore` is strictly read-only. `oil-research` only performs external lookup, read-only local anchoring, and saving Markdown research reports (under `docs/research/`, `~/.oil-dev/research/`, or a user-specified directory) without modifying application code. `oil-code-review` and `oil-govern` are also read-only while gathering facts; before editing docs, deleting tests, or removing worktrees, they show the evidence and wait for your confirmation.
 - `oil-plan` does not start cross-module code edits until open trade-offs have your sign-off.
 - Before important operations—merging into the main branch, bulk deletes, deleting branches or worktrees with unmerged commits, rewriting pushed history, changing data formats or database schemas, releasing, or changing public interfaces—an independent read-only agent checks what will be affected, whether it can be undone, and what might be missing. You then confirm with that check in front of you.
+- `oil-refactor` keeps external behavior unchanged, separates pure moves (Type A) from characterization-tested refactors (Type B), refuses to mix behavior changes or incidental bug fixes (Type C) into refactor PRs, respects a 48-hour pre-release freeze, and hands off to `oil-code-review` rather than merging directly.
 - While isolating a root cause, `oil-bug-fix` only adds tests and temporary diagnostic logs without altering production behavior; it asks before adding automated checks or updating `AGENTS.md` or `REVIEW.md`.
 - When `oil-delegate` runs code reviews, plan critiques, or debugging consultations, it uses read-only mode automatically and verifies afterward that the working tree is untouched. Before dispatching a task that writes code, it requires a clean working tree or an isolated worktree.
 - Prompts and files handed to external CLI agents are sent to their respective model providers and may incur usage costs. Do not include secrets or credentials in task prompts.
 - All helper scripts rely only on the Python 3.10+ standard library. They have been tested on macOS; Linux and Windows have not yet been verified on physical machines.
 - This collection does not handle packaging or release publishing. Signing, notarization, and deployment are product-specific and are best kept as scripts in the target repository.
+
+## Further reading
+
+This workflow is distilled from maintaining multi-module software long-term with AI agents. Related write-ups on Oil Book (in Chinese):
+
+- [Managing Complex Projects with AI Long-Term](https://book.oiloil.org/articles/agent-long-project-management?utm_source=github&utm_medium=referral&utm_campaign=oil-dev-skills-readme-en): Model division of labor, test tiering, and ongoing rule and doc maintenance.
+- [Getting the Most Out of Sub-Agents](https://book.oiloil.org/articles/subagent-workflow?utm_source=github&utm_medium=referral&utm_campaign=oil-dev-skills-readme-en): When to split work across sub-agents, role boundaries, and cross-tool delegation.
+- [Efficient AI Development and Governance in Complex Projects](https://book.oiloil.org/articles/complex-project-ai-efficiency?utm_source=github&utm_medium=referral&utm_campaign=oil-dev-skills-readme-en): Four-tier testing and build cache optimization, real-scale metric verification and observability, safe A/B/C refactoring with module boundaries, automated guardrails and AI-doc ablation, and isolated parallel worktrees.
 
 <details>
 <summary>Maintenance and testing</summary>
