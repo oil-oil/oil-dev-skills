@@ -4,7 +4,7 @@ description: "长期项目治理：精简 AI 规范与无用项目内 Skill、�
 license: MIT
 compatibility: "脚本仅依赖 Python 3.10+ 标准库与 Git；已在 macOS 验证，Linux 与 Windows 待实机验证。"
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # oil-govern
@@ -44,7 +44,7 @@ AUDIT_REPO --workspace "<项目路径>" --scope all
 
 1. **单源路由与去重**：核对其他宿主入口是否为单行 `@AGENTS.md`；`AGENTS.md` 超 `8–10 KB` 时收拢为四块结构并下沉细则，修复全部相对死链。
 2. **三类清点与按需深度审计**：日常体检按“复述代码直接删 / 可机器检查先转自动化 / 关键取舍极简留”清理冗余文档与无用项目内 Skill；仅当常驻规则明显膨胀或去留有争议时，再按需启用指南里的盲测消融对比或对话记录（Transcript）审计。
-3. **事实保鲜与开发约定校准**：优先核查最久未动的 `README.md`、`DESIGN.md` 与架构文档；缺少开发约定或高风险目录失配时，按 [开发约定格式与生成指南](references/dev-profile.md) 起草或修订，经用户确认后写入 `AGENTS.md`。
+3. **事实保鲜、原则文档与开发约定校准**：优先核查最久未动的 `README.md`、`DESIGN.md` 与架构文档；中大型或涉及外部输入、权限边界的项目可按需沉淀 `docs/PRODUCT.md`（产品原则）与 `docs/SECURITY.md`（威胁模型）并挂入 `AGENTS.md` 路由表；缺少开发约定或高风险目录失配时，按 [开发约定格式与生成指南](references/dev-profile.md) 起草或修订，经用户确认后写入 `AGENTS.md`。
 
 ### 3. 测试分层（L0–L3）与构建提速
 
@@ -80,6 +80,7 @@ AUDIT_REPO --workspace "<项目路径>" --scope all
 | 下游意图 | 衔接动作 |
 | --- | --- |
 | 体检识别到单文件膨胀或核心对象分散强耦合，需安全拆分 | 转交 `oil-refactor` 按 A/B/C 隔离与客观等价验收推进重构，并在同 PR 下调棘轮基线 |
+| 体检暴露 CI 耗时、构建包体积或响应延迟等可量化瓶颈，需多轮调优或建周期任务 | 转交 `oil-optimize` 按基线采样与单变量实验闭环持续优化 |
 | 将硬规矩落地为仓库内静态检查或 Linter 后清理旧审查项 | 配合 `oil-code-review` 删掉重复的人工审查规则 |
 
 ## 资源导航

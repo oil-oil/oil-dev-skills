@@ -19,6 +19,7 @@ EXPECTED_SKILLS = {
     "oil-govern",
     "oil-bug-fix",
     "oil-refactor",
+    "oil-optimize",
 }
 MD_LINK_RE = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 
@@ -129,6 +130,7 @@ class CollectionStructureTest(unittest.TestCase):
             SKILLS_DIR / "oil-code-review" / "scripts" / "review_helper.py",
             SKILLS_DIR / "oil-govern" / "scripts" / "audit_repo.py",
             SKILLS_DIR / "oil-refactor" / "scripts" / "refactor_check.py",
+            SKILLS_DIR / "oil-optimize" / "scripts" / "metric_bench.py",
         ]
         for script in scripts:
             proc = subprocess.run(

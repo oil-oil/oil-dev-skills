@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
   <title id="title">oil-dev-skills: A development workflow for AI coding agents</title>
-  <desc id="desc">One Git track connects eight skills: explore the repo with oil-explore on main while an external research track uses oil-research to verify primary sources and feed into oil-plan; branch into a worktree to delegate implementation with oil-delegate and run an independent review with oil-code-review; merge back to main through the merge gate where full tests run once; and govern with oil-govern. Two dedicated lower tracks handle unknown-cause debugging (oil-bug-fix) and behavior-preserving structural refactoring (oil-refactor) before returning through the merge gate.</desc>
+  <desc id="desc">One Git track connects nine skills: explore the repo with oil-explore on main while an external research track uses oil-research to verify primary sources and feed into oil-plan; branch into a worktree to delegate implementation with oil-delegate and run an independent review with oil-code-review; merge back to main through the merge gate where full tests run once; and govern with oil-govern. Three dedicated lower tracks handle unknown-cause debugging (oil-bug-fix), behavior-preserving structural refactoring (oil-refactor), and metric-driven continuous optimization (oil-optimize) before returning through the merge gate.</desc>
 
   <rect width="1200" height="630" rx="28" fill="#F5F3EE"/>
 
@@ -13,7 +13,7 @@
   </g>
 
   <g id="meta" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#8A909A" letter-spacing="1">
-    <text x="1136" y="60" text-anchor="end">8 SKILLS · MIT</text>
+    <text x="1136" y="60" text-anchor="end">9 SKILLS · MIT</text>
   </g>
 
   <g id="track" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -24,17 +24,20 @@
     <!-- worktree branch: forks after the plan, merges at the gate -->
     <path d="M455 400 C510 400 505 200 570 200 H845 C900 200 885 400 930 400" stroke="#4D6BFE" stroke-width="3"/>
     <!-- bug-fix branch: forks after explore, merges back to main -->
-    <path d="M200 400 C242 400 238 524 282 524 H445 C490 524 485 400 530 400" stroke="#D9822B" stroke-width="3"/>
-    <!-- refactor branch: behavior-preserving structural decoupling into merge gate -->
-    <path d="M555 400 C600 400 595 524 645 524 H775 C825 524 815 400 860 400" stroke="#7C5CFA" stroke-width="3"/>
+    <path d="M212 400 C242 400 238 524 268 524 H420 C455 524 450 400 480 400" stroke="#D9822B" stroke-width="3"/>
+    <!-- refactor branch: behavior-preserving structural decoupling -->
+    <path d="M495 400 C520 400 517 524 542 524 H608 C633 524 630 400 655 400" stroke="#7C5CFA" stroke-width="3"/>
+    <!-- optimize branch: metric-driven continuous optimization into merge gate -->
+    <path d="M675 400 C700 400 697 524 722 524 H798 C823 524 820 400 845 400" stroke="#C94A6A" stroke-width="3"/>
   </g>
 
   <g id="lane-labels" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="16" fill="#8A909A">
     <text x="64" y="279" fill="#4BA38B">research</text>
     <text x="64" y="384">main</text>
     <text x="700" y="182" text-anchor="middle" fill="#7D8FE0">worktree</text>
-    <text x="304" y="506" text-anchor="middle" fill="#D9A066">bugfix</text>
-    <text x="710" y="502" text-anchor="middle" fill="#9580E8">refactor</text>
+    <text x="304" y="502" text-anchor="middle" fill="#D9A066">bugfix</text>
+    <text x="575" y="502" text-anchor="middle" fill="#9580E8">refactor</text>
+    <text x="760" y="502" text-anchor="middle" fill="#D8758E">optimize</text>
   </g>
 
   <g id="commits" fill="#4D6BFE">
@@ -50,8 +53,9 @@
     <circle cx="790" cy="200" r="12" fill="#F5F3EE" stroke="#4D6BFE"/>
     <rect x="916" y="386" width="28" height="28" rx="4" transform="rotate(45 930 400)" fill="#172033" stroke="#172033"/>
     <circle cx="1086" cy="400" r="12" fill="#F5F3EE" stroke="#172033"/>
-    <circle cx="365" cy="524" r="12" fill="#F5F3EE" stroke="#D9822B"/>
-    <circle cx="710" cy="524" r="12" fill="#F5F3EE" stroke="#7C5CFA"/>
+    <circle cx="344" cy="524" r="12" fill="#F5F3EE" stroke="#D9822B"/>
+    <circle cx="575" cy="524" r="12" fill="#F5F3EE" stroke="#7C5CFA"/>
+    <circle cx="760" cy="524" r="12" fill="#F5F3EE" stroke="#C94A6A"/>
   </g>
 
   <g id="stage-labels" text-anchor="middle">
@@ -63,8 +67,9 @@
       <text x="790" y="244">Code Review</text>
       <text x="930" y="444">Merge Gate</text>
       <text x="1086" y="444">Govern</text>
-      <text x="365" y="566">Bug Fix</text>
-      <text x="710" y="566">Refactor</text>
+      <text x="344" y="566">Bug Fix</text>
+      <text x="575" y="566">Refactor</text>
+      <text x="760" y="566">Optimize</text>
     </g>
     <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="18" fill="#566174">
       <text x="220" y="365">oil-research</text>
@@ -73,8 +78,9 @@
       <text x="610" y="272">oil-delegate</text>
       <text x="790" y="272">oil-code-review</text>
       <text x="1086" y="472">oil-govern</text>
-      <text x="365" y="594">oil-bug-fix</text>
-      <text x="710" y="594">oil-refactor</text>
+      <text x="344" y="594">oil-bug-fix</text>
+      <text x="575" y="594">oil-refactor</text>
+      <text x="760" y="594">oil-optimize</text>
     </g>
     <text x="930" y="472" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-size="17" fill="#566174">Full tests run once</text>
   </g>
