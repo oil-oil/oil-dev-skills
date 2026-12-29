@@ -1,7 +1,7 @@
 [English](README.md) · 中文
 
 <p align="center">
-  <img src="./assets/readme/hero.zh-CN.svg" width="100%" alt="oil-dev-skills：给 AI 编程 Agent 用的开发流程。主线上用 oil-explore 探索，外部调研支线用 oil-research 核验一手资料并汇入 oil-plan 写方案；在 worktree 里委托实现、独立审查；通过合并门禁回到主线，最后治理。另有两条专用支线分别处理原因不明的缺陷排查（oil-bug-fix）与外部行为零变化的安全重构（oil-refactor），验证后经合并门禁回到主线。">
+  <img src="./assets/readme/hero.zh-CN.svg" width="100%" alt="oil-dev-skills：给 AI 编程 Agent 用的开发流程。主线上用 oil-explore 探索，外部调研支线用 oil-research 核验一手资料并汇入 oil-plan 写方案；在 worktree 里委托实现、独立审查；通过合并门禁回到主线，最后治理。另有三条专用支线分别处理原因不明的缺陷排查（oil-bug-fix）、外部行为零变化的安全重构（oil-refactor）与不破业务的可量化指标持续优化（oil-optimize），验证后经合并门禁回到主线。">
 </p>
 
 `oil-dev-skills` 是九个配合使用的 Agent Skill，装进 Claude Code、Codex 等支持 Skill 的编程 Agent 后，用自然语言就能调用。它们覆盖一次改动从内外查证到收尾治理的完整路径：先摸清仓内代码（需要外部选型、竞品或一手资料时并行深度调研），再写一份你看得懂的方案，按目标契约端到端实现，改完独立审查，阶段结束时整理文档、四层测试、构建与 Worktree。另有三条专用支线，分别处理原因不明的缺陷与不稳定测试（`oil-bug-fix`）、外部行为零变化的结构重构与死代码清理（`oil-refactor`），以及不改业务前提下的可量化指标持续优化与周期维护（`oil-optimize`）。
