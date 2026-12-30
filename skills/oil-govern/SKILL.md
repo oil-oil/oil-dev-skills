@@ -4,7 +4,7 @@ description: "长期项目治理：精简 AI 规范与无用项目内 Skill、�
 license: MIT
 compatibility: "脚本仅依赖 Python 3.10+ 标准库与 Git；已在 macOS 验证，Linux 与 Windows 待实机验证。"
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
 ---
 
 # oil-govern
@@ -64,13 +64,13 @@ AUDIT_REPO --workspace "<项目路径>" --scope all
 
 ### 5. Worktree 环境卫生与机器防线落地
 
-对照 [Worktree 环境卫生](references/governance-guide.md#3-并行-git-worktree-与环境卫生) 与 [机器防线落地](references/governance-guide.md#4-机器防线棘轮linterhooks-与-ci) 执行：
+对照 [Worktree 环境卫生](references/governance-guide.md#3-并行-git-worktree-与环境卫生) 与 [机器防线落地](references/governance-guide.md#4-机器防线四级纠错阶梯棘轮linterhooks-与-ci) 执行：
 
 1. **只读盘点 Worktree、失效缓存与孤儿进程**：
    - 检查子 Worktree 是否嵌套在主仓库内，按合入状态区分可复用/可清理项、无独立提交项与脏工作区；
    - 只读排查已失效的大型编译缓存目录（列出具体路径与体积）以及已删目录遗留的后台孤儿进程（列出 PID、工作目录与命令行），确认无其他活跃会话占用；
    - **体检阶段绝不自动删除或终止**：将清单交给用户逐项确认后再执行；涉及未合入提交先由独立只读 Agent 核对可恢复性。
-2. **按项目规模分步落地机器防线**：在目标仓库内按需接入多维坏指标棘轮、老项目渐进式 Linter/Formatter、版本化三段 Git Hooks、云端 CI 或自托管 Runner，以及轻量发布前置预检与依赖白名单；独占真机 Merge Train 仅在多 PR 积压的高成本场景按需启用。
+2. **按四级纠错阶梯分步落地机器防线**：在目标仓库内按“架构消除 → 类型/带替代指引的 Lint → 行为测试 → 文档”的顺序根治高频重复失误（每条新检查须用历史错题代码反证能抓到失败），按需接入多维坏指标棘轮、渐进式 Linter/Formatter、版本化三段 Git Hooks、云端 CI/自托管 Runner、五段式 L3 运行验收规范与依赖白名单；独占真机 Merge Train 仅在多 PR 积压的高成本场景按需启用。
 3. **边界止步**：连修两轮仍卡住的单个顽固缺陷转交 `oil-bug-fix`；用户同意把某类普遍问题写成自动检查后再由本 Skill 落地。
 
 ## 输出与后续衔接
